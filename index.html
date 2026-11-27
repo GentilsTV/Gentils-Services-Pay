@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Espace Paiement Client — Gentils Services</title>
+  <style>
+    :root {
+      --primary: #0f4c81;
+      --primary-dark: #093256;
+      --accent: #00a8cc;
+      --om: #ff6600;
+      --wave: #0284c7;
+      --bg: #f3f6fa;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 20px;
+      border-radius: 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 24px rgba(15, 76, 129, 0.18);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .header p {
+      font-size: 0.82rem;
+      opacity: 0.88;
+      margin-top: 3px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: var(--primary-dark);
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      text-transform: uppercase;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.12s, opacity 0.2s;
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      margin-top: 12px;
+    }
+
+    .btn-small {
+      width: auto;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+    }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-om {
+      background: var(--om);
+      color: #fff;
+    }
+
+    .btn-wave {
+      background: var(--wave);
+      color: #fff;
+    }
+
+    .btn-pdf {
+      background: var(--primary);
+      color: #fff;
+      padding: 7px 11px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+      width: auto;
+    }
+
+    .alert {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      margin-top: 12px;
+      display: none;
+    }
+
+    .alert.error {
+      display: block;
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .alert.info {
+      display: block;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .client-meta {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .meta-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 10px;
+    }
+
+    .meta-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .meta-value {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .badge-actif {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .badge-expire {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .badge-attente {
+      background: var(--warning-bg);
+      color: var(--warning);
+    }
+
+    .badge-valide {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .badge-rejete {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .countdown-box {
+      background: #0f172a;
+      color: #fff;
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .countdown-title {
+      font-size: 0.82rem;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .time-unit {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 10px 6px;
+      border-radius: 10px;
+    }
+
+    .time-num {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+
+    .time-lbl {
+      font-size: 0.72rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .formula-selector {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .formula-selector.two-cols {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .formula-option {
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #fff;
+    }
+
+    .formula-option.active {
+      border-color: var(--primary);
+      background: #f0f9ff;
+    }
+
+    .formula-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .formula-price {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin-top: 4px;
+    }
+
+    .payment-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .client-meta,
+      .formula-selector.two-cols,
+      .payment-buttons {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .history-main {
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .history-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .history-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- En-tête -->
+    <div class="header">
+      <div>
+        <h1>Gentils Services</h1>
+        <p>Portail de renouvellement &amp; reçus clients</p>
+      </div>
+      <div id="headerActions" class="hidden" style="display:flex; gap:8px;">
+        <button id="btnRefresh" class="btn btn-small btn-outline" type="button">Actualiser</button>
+        <button id="btnLogout" class="btn btn-small btn-outline" type="button">Quitter</button>
+      </div>
+    </div>
+
+    <!-- Carte Connexion -->
+    <div id="loginCard" class="card">
+      <div class="card-title">Connexion avec votre Code Client</div>
+      <form id="loginForm">
+        <label for="codeClientInput">Code Client personnel</label>
+        <input
+          type="text"
+          id="codeClientInput"
+          placeholder="Ex. : GS-YAO-2026"
+          autocomplete="off"
+          required
+        />
+        <button id="btnLogin" class="btn btn-primary" type="submit">Accéder à mon espace</button>
+      </form>
+      <div id="loginAlert" class="alert"></div>
+    </div>
+
+    <!-- Espace Client Connecté -->
+    <div id="dashboardSection" class="hidden">
+      <!-- Infos & Compteur -->
+      <div class="card">
+        <div class="client-meta">
+          <div class="meta-box">
+            <div class="meta-label">Client</div>
+            <div id="clientName" class="meta-value">—</div>
+          </div>
+          <div class="meta-box">
+            <div class="meta-label">Application / Service</div>
+            <div id="clientApp" class="meta-value">—</div>
+          </div>
+          <div class="meta-box">
+            <div class="meta-label">Code Client</div>
+            <div id="clientCodeDisplay" class="meta-value">—</div>
+          </div>
+          <div class="meta-box">
+            <div class="meta-label">Statut Abonnement</div>
+            <div id="clientStatusBox" class="meta-value">—</div>
+          </div>
+        </div>
+
+        <div class="countdown-box">
+          <div class="countdown-title">
+            Temps restant avant échéance (<span id="expirationDateText">—</span>)
+          </div>
+          <div class="countdown-grid">
+            <div class="time-unit">
+              <div id="cdDays" class="time-num">00</div>
+              <div class="time-lbl">Jours</div>
+            </div>
+            <div class="time-unit">
+              <div id="cdHours" class="time-num">00</div>
+              <div class="time-lbl">Heures</div>
+            </div>
+            <div class="time-unit">
+              <div id="cdMinutes" class="time-num">00</div>
+              <div class="time-lbl">Minutes</div>
+            </div>
+            <div class="time-unit">
+              <div id="cdSeconds" class="time-num">00</div>
+              <div class="time-lbl">Secondes</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Choix de la formule & Paiement -->
+      <div class="card">
+        <div id="formulaSectionTitle" class="card-title">Formule d'abonnement &amp; règlement</div>
+
+        <div id="formulaSelector" class="formula-selector">
+          <div id="optMensuel" class="formula-option active" data-formula="Mensuel">
+            <div class="formula-name">Abonnement Mensuel (+1 mois)</div>
+            <div id="priceMensuel" class="formula-price">0 FCFA</div>
+          </div>
+          <div id="optAnnuel" class="formula-option" data-formula="Annuel">
+            <div class="formula-name">Abonnement Annuel (+1 an)</div>
+            <div id="priceAnnuel" class="formula-price">0 FCFA</div>
+          </div>
+        </div>
+
+        <div class="payment-buttons">
+          <button id="btnPayOM" class="btn btn-om" type="button">
+            Payer via OM Business
+          </button>
+          <button id="btnPayWave" class="btn btn-wave" type="button">
+            Payer via Wave
+          </button>
+        </div>
+
+        <div id="paymentAlert" class="alert"></div>
+      </div>
+
+      <!-- Historique des paiements -->
+      <div class="card">
+        <div class="card-title">Historique des paiements &amp; reçus</div>
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const APP_CONFIG = {
+      API_URL: "https://script.google.com/macros/s/AKfycbxc5UVeG3bW-5jqW5pxdHi8WmwxkJ42IXkSYU7rHhsS4ag6OqPoaOQkYKJhVlSCuRS7/exec",
+      API_TOKEN: "GS_SECRET_TOKEN_2026",
+      OM_BASE_URL: "https://multi.app.orange-money.com/app/v1/kapptivate/qrcode/odyssee/?id=codgen72-98a11349f3c14df3b669786458cbe8ed&v=",
+      WAVE_BASE_URL: "https://pay.wave.com/m/M_dQNxOa48-kSX/c/ci/"
+    };
+
+    let state = {
+      session: null,
+      selectedFormula: "Mensuel",
+      countdownTimer: null
+    };
+
+    // Éléments DOM
+    const loginCard = document.getElementById("loginCard");
+    const dashboardSection = document.getElementById("dashboardSection");
+    const headerActions = document.getElementById("headerActions");
+    const loginForm = document.getElementById("loginForm");
+    const codeClientInput = document.getElementById("codeClientInput");
+    const btnLogin = document.getElementById("btnLogin");
+    const loginAlert = document.getElementById("loginAlert");
+    const paymentAlert = document.getElementById("paymentAlert");
+
+    const formulaSelector = document.getElementById("formulaSelector");
+    const formulaSectionTitle = document.getElementById("formulaSectionTitle");
+    const optMensuel = document.getElementById("optMensuel");
+    const optAnnuel = document.getElementById("optAnnuel");
+    const btnPayOM = document.getElementById("btnPayOM");
+    const btnPayWave = document.getElementById("btnPayWave");
+    const btnRefresh = document.getElementById("btnRefresh");
+    const btnLogout = document.getElementById("btnLogout");
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const savedCode = localStorage.getItem("gs_client_code");
+      if (savedCode) {
+        codeClientInput.value = savedCode;
+        fetchClientSession(savedCode, true);
+      }
+    });
+
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const code = codeClientInput.value.trim().toUpperCase();
+      if (!code) return;
+      fetchClientSession(code, false);
+    });
+
+    btnRefresh.addEventListener("click", () => {
+      if (state.session && state.session.client) {
+        fetchClientSession(state.session.client.codeClient, false);
+      }
+    });
+
+    btnLogout.addEventListener("click", () => {
+      localStorage.removeItem("gs_client_code");
+      state.session = null;
+      if (state.countdownTimer) clearInterval(state.countdownTimer);
+      dashboardSection.classList.add("hidden");
+      headerActions.classList.add("hidden");
+      loginCard.classList.remove("hidden");
+      hideAlert(paymentAlert);
+    });
+
+    optMensuel.addEventListener("click", () => selectFormula("Mensuel"));
+    optAnnuel.addEventListener("click", () => selectFormula("Annuel"));
+
+    btnPayOM.addEventListener("click", () => handlePaymentClick("OM Business", APP_CONFIG.OM_BASE_URL));
+    btnPayWave.addEventListener("click", () => handlePaymentClick("Wave", APP_CONFIG.WAVE_BASE_URL));
+
+    function selectFormula(formula) {
+      state.selectedFormula = formula;
+      optMensuel.classList.toggle("active", formula === "Mensuel");
+      optAnnuel.classList.toggle("active", formula === "Annuel");
+      updatePaymentButtonsLabel();
+    }
+
+    function getSelectedAmount() {
+      if (!state.session || !state.session.client) return 0;
+      const c = state.session.client;
+      if (state.selectedFormula === "Annuel") {
+        return Number(c.montantAnnuel || c.montantMensuel * 12 || 0);
+      }
+      return Number(c.montantMensuel || 0);
+    }
+
+    function buildPaymentUrl(baseUrl, amount) {
+      const cleanBase = baseUrl.endsWith("&") || baseUrl.endsWith("?")
+        ? baseUrl
+        : `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}`;
+      return `${cleanBase}amount=${encodeURIComponent(amount)}`;
+    }
+
+    function updatePaymentButtonsLabel() {
+      const amount = getSelectedAmount();
+      const formatted = formatFcfa(amount);
+      btnPayOM.textContent = `OM Business (${formatted})`;
+      btnPayWave.textContent = `Wave (${formatted})`;
+    }
+
+    async function fetchClientSession(code, silentOnError) {
+      btnLogin.disabled = true;
+      btnLogin.textContent = "Connexion en cours...";
+      hideAlert(loginAlert);
+
+      try {
+        const url = `${APP_CONFIG.API_URL}?action=login&code=${encodeURIComponent(code)}&token=${encodeURIComponent(APP_CONFIG.API_TOKEN)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (!data.success) {
+          if (!silentOnError) {
+            showAlert(loginAlert, data.error || "Code client introuvable.", "error");
+          }
+          return;
+        }
+
+        state.session = data;
+        localStorage.setItem("gs_client_code", data.client.codeClient);
+        renderDashboard(data);
+      } catch (err) {
+        if (!silentOnError) {
+          showAlert(loginAlert, "Erreur de connexion au serveur : " + err.message, "error");
+        }
+      } finally {
+        btnLogin.disabled = false;
+        btnLogin.textContent = "Accéder à mon espace";
+      }
+    }
+
+    function renderDashboard(data) {
+      const { client, payments } = data;
+
+      loginCard.classList.add("hidden");
+      dashboardSection.classList.remove("hidden");
+      headerActions.classList.remove("hidden");
+      headerActions.style.display = "flex";
+
+      document.getElementById("clientName").textContent = client.nomClient || "Client";
+      document.getElementById("clientApp").textContent = client.application || "Service";
+      document.getElementById("clientCodeDisplay").textContent = client.codeClient;
+
+      const isActif = client.statut === "Actif";
+      document.getElementById("clientStatusBox").innerHTML =
+        `<span class="badge ${isActif ? "badge-actif" : "badge-expire"}">${client.statut}</span>`;
+
+      document.getElementById("expirationDateText").textContent =
+        client.dateExpirationFormatted || "Non définie";
+
+      const annuelAmount = Number(client.montantAnnuel || client.montantMensuel * 12 || 0);
+      document.getElementById("priceMensuel").textContent = formatFcfa(client.montantMensuel);
+      document.getElementById("priceAnnuel").textContent = formatFcfa(annuelAmount);
+
+      // Affichage unique selon Type_Abonnement ("Mensuel", "Annuel" ou "Les deux")
+      const typeAbo = client.typeAbonnement || "Les deux";
+      const showMensuel = typeAbo === "Mensuel" || typeAbo === "Les deux";
+      const showAnnuel = typeAbo === "Annuel" || typeAbo === "Les deux";
+
+      optMensuel.classList.toggle("hidden", !showMensuel);
+      optAnnuel.classList.toggle("hidden", !showAnnuel);
+
+      if (showMensuel && showAnnuel) {
+        formulaSelector.classList.add("two-cols");
+        formulaSectionTitle.textContent = "Choisir une formule et régler";
+        selectFormula("Mensuel");
+      } else if (showAnnuel && !showMensuel) {
+        formulaSelector.classList.remove("two-cols");
+        formulaSectionTitle.textContent = "Votre formule d'abonnement (Annuel)";
+        selectFormula("Annuel");
+      } else {
+        formulaSelector.classList.remove("two-cols");
+        formulaSectionTitle.textContent = "Votre formule d'abonnement (Mensuel)";
+        selectFormula("Mensuel");
+      }
+
+      startCountdown(client.dateExpirationIso);
+      renderHistory(payments || []);
+    }
+
+    function startCountdown(isoDateStr) {
+      if (state.countdownTimer) clearInterval(state.countdownTimer);
+
+      const targetTime = isoDateStr ? new Date(isoDateStr).getTime() : NaN;
+
+      function tick() {
+        if (isNaN(targetTime)) {
+          setCountdownUnits(0, 0, 0, 0);
+          return;
+        }
+        const diff = targetTime - Date.now();
+        if (diff <= 0) {
+          setCountdownUnits(0, 0, 0, 0);
+          return;
+        }
+
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const minutes = Math.floor((diff / (1000 * 60)) % 60);
+        const seconds = Math.floor((diff / 1000) % 60);
+
+        setCountdownUnits(days, hours, minutes, seconds);
+      }
+
+      tick();
+      state.countdownTimer = setInterval(tick, 1000);
+    }
+
+    function setCountdownUnits(d, h, m, s) {
+      document.getElementById("cdDays").textContent = String(d).padStart(2, "0");
+      document.getElementById("cdHours").textContent = String(h).padStart(2, "0");
+      document.getElementById("cdMinutes").textContent = String(m).padStart(2, "0");
+      document.getElementById("cdSeconds").textContent = String(s).padStart(2, "0");
+    }
+
+    async function handlePaymentClick(methode, baseUrl) {
+      if (!state.session || !state.session.client) return;
+
+      const amount = getSelectedAmount();
+      if (!amount || amount <= 0) {
+        showAlert(paymentAlert, "Montant invalide pour cette formule.", "error");
+        return;
+      }
+
+      const paymentUrl = buildPaymentUrl(baseUrl, amount);
+      btnPayOM.disabled = true;
+      btnPayWave.disabled = true;
+      hideAlert(paymentAlert);
+
+      try {
+        const response = await fetch(APP_CONFIG.API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            token: APP_CONFIG.API_TOKEN,
+            action: "create_payment",
+            codeClient: state.session.client.codeClient,
+            formule: state.selectedFormula,
+            methode: methode
+          })
+        });
+
+        const result = await response.json();
+        if (!result.success) {
+          throw new Error(result.error || "Impossible d'enregistrer la demande de paiement.");
+        }
+
+        showAlert(
+          paymentAlert,
+          `Demande ${result.idPaiement} (${state.selectedFormula} — ${formatFcfa(amount)}) enregistrée en attente. Ouverture de ${methode}...`,
+          "info"
+        );
+
+        await fetchClientSession(state.session.client.codeClient, true);
+        window.open(paymentUrl, "_blank", "noopener,noreferrer");
+      } catch (err) {
+        showAlert(paymentAlert, "Erreur : " + err.message, "error");
+      } finally {
+        btnPayOM.disabled = false;
+        btnPayWave.disabled = false;
+      }
+    }
+
+    function renderHistory(payments) {
+      const container = document.getElementById("historyList");
+      if (!payments.length) {
+        container.innerHTML = `<p style="color:var(--muted); font-size:0.9rem;">Aucun paiement enregistré pour le moment.</p>`;
+        return;
+      }
+
+      container.innerHTML = payments.map((p) => {
+        const st = p.statutValidation || "En attente";
+        let badgeClass = "badge-attente";
+        if (st === "Validé") badgeClass = "badge-valide";
+        if (st === "Rejeté") badgeClass = "badge-rejete";
+
+        const pdfButton = p.lienRecuPdf
+          ? `<a href="${escapeAttr(p.lienRecuPdf)}" target="_blank" rel="noopener noreferrer" class="btn btn-pdf">Télécharger le reçu</a>`
+          : "";
+
+        return `
+          <div class="history-item">
+            <div>
+              <div class="history-main">${escapeHtml(p.idPaiement)} • ${formatFcfa(p.montant)}</div>
+              <div class="history-sub">${escapeHtml(p.formule)} • ${escapeHtml(p.methode)} • ${escapeHtml(p.datePaiement)}</div>
+            </div>
+            <div class="history-actions">
+              <span class="badge ${badgeClass}">${escapeHtml(st)}</span>
+              ${pdfButton}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function showAlert(el, msg, type) {
+      el.textContent = msg;
+      el.className = `alert ${type}`;
+    }
+
+    function hideAlert(el) {
+      el.textContent = "";
+      el.className = "alert";
+    }
+
+    function formatFcfa(amount) {
+      const n = Number(amount || 0);
+      return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA";
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return String(str || "").replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
