@@ -499,6 +499,7 @@
     </div>
   </div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script>
     const APP_CONFIG = {
       API_URL: "https://script.google.com/macros/s/AKfycbxc5UVeG3bW-5jqW5pxdHi8WmwxkJ42IXkSYU7rHhsS4ag6OqPoaOQkYKJhVlSCuRS7/exec",
@@ -586,6 +587,8 @@
     }
 
     function buildPaymentUrl(baseUrl, amount) {
+      // Si le lien se termine par "=" (ex. "...&v="), le montant est ajouté directement
+      if (baseUrl.endsWith("=")) return `${baseUrl}${encodeURIComponent(amount)}`;
       const cleanBase = baseUrl.endsWith("&") || baseUrl.endsWith("?")
         ? baseUrl
         : `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}`;
@@ -751,8 +754,8 @@
           "info"
         );
 
-        await fetchClientSession(state.session.client.codeClient, true);
-        window.open(paymentUrl, "_blank", "noopener,noreferrer");
+        // Redirection directe : le lien ouvre l'application Wave / Orange Money si elle est installée
+        window.location.href = paymentUrl;
       } catch (err) {
         showAlert(paymentAlert, "Erreur : " + err.message, "error");
       } finally {
@@ -774,15 +777,18 @@
         if (st === "Validé") badgeClass = "badge-valide";
         if (st === "Rejeté") badgeClass = "badge-rejete";
 
-        const pdfButton = p.lienRecuPdf
-          ? `<a href="${escapeAttr(p.lienRecuPdf)}" target="_blank" rel="noopener noreferrer" class="btn btn-pdf">Télécharger le reçu</a>`
-          : "";
+        let pdfButton = "";
+        if (p.lienRecuPdf) {
+          pdfButton = `<a href="${escapeAttr(p.lienRecuPdf)}" target="_blank" rel="noopener noreferrer" class="btn btn-pdf">Télécharger le reçu</a>`;
+        } else if (st === "Validé") {
+          pdfButton = `<button type="button" class="btn btn-pdf" data-receipt="${escapeAttr(p.idPaiement)}">Télécharger le reçu</button>`;
+        }
 
         return `
           <div class="history-item">
             <div>
               <div class="history-main">${escapeHtml(p.idPaiement)} • ${formatFcfa(p.montant)}</div>
-              <div class="history-sub">${escapeHtml(p.formule)} • ${escapeHtml(p.methode)} • ${escapeHtml(p.datePaiement)}</div>
+              <div class="history-sub">${escapeHtml(p.formule)} • ${escapeHtml(p.methode)} • ${escapeHtml(formatDate(p.datePaiement))}</div>
             </div>
             <div class="history-actions">
               <span class="badge ${badgeClass}">${escapeHtml(st)}</span>
@@ -792,6 +798,75 @@
         `;
       }).join("");
     }
+
+    function formatDate(v) {
+      const d = new Date(v);
+      if (isNaN(d)) return v || "";
+      return d.toLocaleString("fr-FR", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit"
+      });
+    }
+
+    function downloadReceipt(id) {
+      const payments = (state.session && state.session.payments) || [];
+      const p = payments.find((x) => x.idPaiement === id);
+      if (!p || !window.jspdf) {
+        alert("Impossible de générer le reçu pour le moment. Réessayez.");
+        return;
+      }
+      const c = state.session.client;
+      const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a5" });
+
+      doc.setFillColor(15, 76, 129);
+      doc.rect(0, 0, 148, 28, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(18);
+      doc.text("Gentils Services", 10, 13);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.text("Reçu de paiement", 10, 21);
+
+      doc.setTextColor(30, 41, 59);
+      const rows = [
+        ["N° de reçu", p.idPaiement],
+        ["Date", formatDate(p.datePaiement)],
+        ["Client", c.nomClient || ""],
+        ["Code client", c.codeClient],
+        ["Service", c.application || ""],
+        ["Formule", p.formule],
+        ["Mode de paiement", p.methode],
+        ["Montant", formatFcfa(p.montant)],
+        ["Statut", p.statutValidation || ""]
+      ];
+      let y = 42;
+      rows.forEach(([k, v]) => {
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10);
+        doc.text(k, 10, y);
+        doc.setFont("helvetica", "normal");
+        doc.text(String(v), 65, y);
+        y += 10;
+      });
+
+      doc.setFontSize(9);
+      doc.setTextColor(100, 116, 139);
+      doc.text("Merci pour votre confiance.", 10, y + 8);
+      doc.save("Recu-" + p.idPaiement + ".pdf");
+    }
+
+    document.getElementById("historyList").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-receipt]");
+      if (btn) downloadReceipt(btn.getAttribute("data-receipt"));
+    });
+
+    // Au retour de Wave / Orange Money, l'historique se met à jour automatiquement
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && state.session && state.session.client) {
+        fetchClientSession(state.session.client.codeClient, true);
+      }
+    });
 
     function showAlert(el, msg, type) {
       el.textContent = msg;
