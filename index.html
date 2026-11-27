@@ -491,6 +491,19 @@
         <div id="paymentAlert" class="alert"></div>
       </div>
 
+      <!-- Forfait mensuel de suivi -->
+      <div id="forfaitCard" class="card hidden">
+        <div class="card-title">Forfait mensuel de suivi</div>
+        <p id="forfaitDesc" style="font-size:0.9rem; color:var(--muted); margin-bottom:10px;"></p>
+        <div id="forfaitPrice" class="formula-price" style="font-size:1.3rem; margin-bottom:6px;">0 FCFA</div>
+        <p id="forfaitPeriod" style="font-size:0.82rem; color:var(--warning); font-weight:600; margin-bottom:14px;"></p>
+        <div class="payment-buttons">
+          <button id="btnForfaitOM" class="btn btn-om" type="button">Payer via OM Business</button>
+          <button id="btnForfaitWave" class="btn btn-wave" type="button">Payer via Wave</button>
+        </div>
+        <div id="forfaitAlert" class="alert"></div>
+      </div>
+
       <!-- Historique des paiements -->
       <div class="card">
         <div class="card-title">Historique des paiements &amp; reçus</div>
@@ -562,13 +575,20 @@
       headerActions.classList.add("hidden");
       loginCard.classList.remove("hidden");
       hideAlert(paymentAlert);
+      hideAlert(forfaitAlert);
     });
 
     optMensuel.addEventListener("click", () => selectFormula("Mensuel"));
     optAnnuel.addEventListener("click", () => selectFormula("Annuel"));
 
-    btnPayOM.addEventListener("click", () => handlePaymentClick("OM Business", APP_CONFIG.OM_BASE_URL));
-    btnPayWave.addEventListener("click", () => handlePaymentClick("Wave", APP_CONFIG.WAVE_BASE_URL));
+    const btnForfaitOM = document.getElementById("btnForfaitOM");
+    const btnForfaitWave = document.getElementById("btnForfaitWave");
+    const forfaitAlert = document.getElementById("forfaitAlert");
+
+    btnPayOM.addEventListener("click", () => handlePaymentClick("OM Business", APP_CONFIG.OM_BASE_URL, "abonnement"));
+    btnPayWave.addEventListener("click", () => handlePaymentClick("Wave", APP_CONFIG.WAVE_BASE_URL, "abonnement"));
+    btnForfaitOM.addEventListener("click", () => handlePaymentClick("OM Business", APP_CONFIG.OM_BASE_URL, "forfait"));
+    btnForfaitWave.addEventListener("click", () => handlePaymentClick("Wave", APP_CONFIG.WAVE_BASE_URL, "forfait"));
 
     function selectFormula(formula) {
       state.selectedFormula = formula;
@@ -677,6 +697,17 @@
         selectFormula("Mensuel");
       }
 
+      const forfait = Number(client.montantForfait || 0);
+      document.getElementById("forfaitCard").classList.toggle("hidden", !(forfait > 0));
+      if (forfait > 0) {
+        document.getElementById("forfaitDesc").textContent =
+          client.descriptionForfait || "Gestion de vos réseaux sociaux, de votre application et de votre publicité.";
+        document.getElementById("forfaitPrice").textContent = formatFcfa(forfait);
+        document.getElementById("forfaitPeriod").textContent = getForfaitPeriodText();
+        btnForfaitOM.textContent = `OM Business (${formatFcfa(forfait)})`;
+        btnForfaitWave.textContent = `Wave (${formatFcfa(forfait)})`;
+      }
+
       startCountdown(client.dateExpirationIso);
       renderHistory(payments || []);
     }
@@ -716,19 +747,24 @@
       document.getElementById("cdSeconds").textContent = String(s).padStart(2, "0");
     }
 
-    async function handlePaymentClick(methode, baseUrl) {
+    async function handlePaymentClick(methode, baseUrl, type) {
       if (!state.session || !state.session.client) return;
 
-      const amount = getSelectedAmount();
+      const isForfait = type === "forfait";
+      const client = state.session.client;
+      const formule = isForfait ? "Forfait" : state.selectedFormula;
+      const amount = isForfait ? Number(client.montantForfait || 0) : getSelectedAmount();
+      const alertEl = isForfait ? forfaitAlert : paymentAlert;
+
       if (!amount || amount <= 0) {
-        showAlert(paymentAlert, "Montant invalide pour cette formule.", "error");
+        showAlert(alertEl, "Montant invalide pour cette formule.", "error");
         return;
       }
 
       const paymentUrl = buildPaymentUrl(baseUrl, amount);
-      btnPayOM.disabled = true;
-      btnPayWave.disabled = true;
-      hideAlert(paymentAlert);
+      const allBtns = [btnPayOM, btnPayWave, btnForfaitOM, btnForfaitWave];
+      allBtns.forEach((b) => (b.disabled = true));
+      hideAlert(alertEl);
 
       try {
         const response = await fetch(APP_CONFIG.API_URL, {
@@ -737,8 +773,8 @@
           body: JSON.stringify({
             token: APP_CONFIG.API_TOKEN,
             action: "create_payment",
-            codeClient: state.session.client.codeClient,
-            formule: state.selectedFormula,
+            codeClient: client.codeClient,
+            formule: formule,
             methode: methode
           })
         });
@@ -749,18 +785,17 @@
         }
 
         showAlert(
-          paymentAlert,
-          `Demande ${result.idPaiement} (${state.selectedFormula} — ${formatFcfa(amount)}) enregistrée en attente. Ouverture de ${methode}...`,
+          alertEl,
+          `Demande ${result.idPaiement} (${formule} — ${formatFcfa(amount)}) enregistrée en attente. Ouverture de ${methode}...`,
           "info"
         );
 
         // Redirection directe : le lien ouvre l'application Wave / Orange Money si elle est installée
         window.location.href = paymentUrl;
       } catch (err) {
-        showAlert(paymentAlert, "Erreur : " + err.message, "error");
+        showAlert(alertEl, "Erreur : " + err.message, "error");
       } finally {
-        btnPayOM.disabled = false;
-        btnPayWave.disabled = false;
+        allBtns.forEach((b) => (b.disabled = false));
       }
     }
 
@@ -797,6 +832,17 @@
           </div>
         `;
       }).join("");
+    }
+
+    function getForfaitPeriodText() {
+      const now = new Date();
+      const day = now.getDate();
+      if (day >= 1 && day <= 8) {
+        return "Période de règlement en cours : à régler avant le 8 de ce mois.";
+      }
+      const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+      const mois = next.toLocaleString("fr-FR", { month: "long" });
+      return `À régler chaque mois entre le 1er et le 8. Prochaine période : 1er ${mois}.`;
     }
 
     function formatDate(v) {
