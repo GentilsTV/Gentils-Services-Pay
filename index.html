@@ -378,6 +378,50 @@
       gap: 8px;
     }
 
+    .service-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .service-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #f8fafc;
+    }
+
+    .service-name {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .service-text {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+
+    .btn-whatsapp {
+      background: linear-gradient(135deg, #25d366, #128c7e);
+      color: #fff;
+      border-radius: 999px;
+      padding: 15px 20px;
+      font-size: 1.02rem;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(18, 140, 126, 0.35);
+    }
+
+    .btn-whatsapp svg {
+      width: 22px;
+      height: 22px;
+      fill: #fff;
+      flex-shrink: 0;
+    }
+
     .hidden {
       display: none !important;
     }
@@ -509,6 +553,46 @@
         <div class="card-title">Historique des paiements &amp; reçus</div>
         <div id="historyList" class="history-list"></div>
       </div>
+    </div>
+
+    <!-- Vitrine : nos prestations -->
+    <div class="card">
+      <div class="card-title">Nos prestations</div>
+      <div class="service-grid">
+        <div class="service-item">
+          <div class="service-name">Sites web &amp; applications</div>
+          <div class="service-text">Création sur mesure pour votre entreprise.</div>
+        </div>
+        <div class="service-item">
+          <div class="service-name">Réseaux sociaux</div>
+          <div class="service-text">Gestion de votre page Facebook et autres.</div>
+        </div>
+        <div class="service-item">
+          <div class="service-name">Publicité en ligne</div>
+          <div class="service-text">Contenus et campagnes pour vous faire connaître.</div>
+        </div>
+        <div class="service-item">
+          <div class="service-name">Suivi &amp; maintenance</div>
+          <div class="service-text">Nous gardons votre application à jour.</div>
+        </div>
+        <div class="service-item">
+          <div class="service-name">Impression sur tout support</div>
+          <div class="service-text">Tee-shirts, casquettes, bâches et vinyle.</div>
+        </div>
+        <div class="service-item">
+          <div class="service-name">Installation TiviOne</div>
+          <div class="service-text">Application TiviOne sur télévision, pour les chaînes de télévision.</div>
+        </div>
+      </div>
+      <a
+        class="btn btn-whatsapp"
+        href="https://wa.me/2250173110743?text=Bonjour%20Gentils%20Services%2C%20je%20souhaite%20avoir%20des%20informations%20sur%20vos%20prestations."
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+        Discuter sur WhatsApp
+      </a>
     </div>
   </div>
 
