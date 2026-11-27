@@ -338,9 +338,7 @@
     }
 
     @media (max-width: 520px) {
-      .client-meta,
-      .formula-selector.two-cols,
-      .payment-buttons {
+      .formula-selector.two-cols {
         grid-template-columns: 1fr;
       }
     }
@@ -493,13 +491,15 @@
 
       <!-- Forfait mensuel de suivi -->
       <div id="forfaitCard" class="card hidden">
-        <div class="card-title">Forfait mensuel de suivi</div>
-        <p id="forfaitDesc" style="font-size:0.9rem; color:var(--muted); margin-bottom:10px;"></p>
-        <div id="forfaitPrice" class="formula-price" style="font-size:1.3rem; margin-bottom:6px;">0 FCFA</div>
-        <p id="forfaitPeriod" style="font-size:0.82rem; color:var(--warning); font-weight:600; margin-bottom:14px;"></p>
+        <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:6px;">
+          <div class="card-title" style="margin-bottom:0;">Forfait mensuel de suivi</div>
+          <div id="forfaitPrice" class="formula-price" style="margin-top:0; white-space:nowrap;">0 FCFA</div>
+        </div>
+        <p id="forfaitDesc" style="font-size:0.82rem; color:var(--muted); margin-bottom:6px;"></p>
+        <p id="forfaitPeriod" style="font-size:0.76rem; color:var(--warning); font-weight:600; margin-bottom:12px;"></p>
         <div class="payment-buttons">
-          <button id="btnForfaitOM" class="btn btn-om" type="button">Payer via OM Business</button>
-          <button id="btnForfaitWave" class="btn btn-wave" type="button">Payer via Wave</button>
+          <button id="btnForfaitOM" class="btn btn-om" type="button">OM Business</button>
+          <button id="btnForfaitWave" class="btn btn-wave" type="button">Wave</button>
         </div>
         <div id="forfaitAlert" class="alert"></div>
       </div>
@@ -616,10 +616,8 @@
     }
 
     function updatePaymentButtonsLabel() {
-      const amount = getSelectedAmount();
-      const formatted = formatFcfa(amount);
-      btnPayOM.textContent = `OM Business (${formatted})`;
-      btnPayWave.textContent = `Wave (${formatted})`;
+      btnPayOM.textContent = "OM Business";
+      btnPayWave.textContent = "Wave";
     }
 
     async function fetchClientSession(code, silentOnError) {
@@ -704,8 +702,6 @@
           client.descriptionForfait || "Gestion de vos réseaux sociaux, de votre application et de votre publicité.";
         document.getElementById("forfaitPrice").textContent = formatFcfa(forfait);
         document.getElementById("forfaitPeriod").textContent = getForfaitPeriodText();
-        btnForfaitOM.textContent = `OM Business (${formatFcfa(forfait)})`;
-        btnForfaitWave.textContent = `Wave (${formatFcfa(forfait)})`;
       }
 
       startCountdown(client.dateExpirationIso);
@@ -838,11 +834,9 @@
       const now = new Date();
       const day = now.getDate();
       if (day >= 1 && day <= 8) {
-        return "Période de règlement en cours : à régler avant le 8 de ce mois.";
+        return "Règlement en cours : jusqu'au 8 de ce mois.";
       }
-      const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-      const mois = next.toLocaleString("fr-FR", { month: "long" });
-      return `À régler chaque mois entre le 1er et le 8. Prochaine période : 1er ${mois}.`;
+      return "À régler du 1er au 8 de chaque mois.";
     }
 
     function formatDate(v) {
