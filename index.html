@@ -112,6 +112,21 @@
       border-color: var(--primary);
     }
 
+    textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+      resize: vertical;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus {
+      border-color: var(--primary);
+    }
+
     .btn {
       display: inline-flex;
       align-items: center;
@@ -422,6 +437,64 @@
       flex-shrink: 0;
     }
 
+    .testimonial-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .testimonial-item {
+      border-left: 4px solid var(--accent);
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .testimonial-text {
+      font-size: 0.88rem;
+      font-style: italic;
+      line-height: 1.4;
+    }
+
+    .testimonial-author {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .btn-outline-dark {
+      background: #fff;
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+      border-radius: 999px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      z-index: 50;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
     .hidden {
       display: none !important;
     }
@@ -594,7 +667,22 @@
         Discuter sur WhatsApp
       </a>
     </div>
+
+    <!-- Avis de nos clients -->
+    <div class="card">
+      <div class="card-title">Ils nous font confiance</div>
+      <div id="testimonialList" class="testimonial-list"></div>
+      <div id="reviewFormBox" class="hidden">
+        <label for="reviewInput">Votre avis</label>
+        <textarea id="reviewInput" rows="3" maxlength="500" placeholder="Partagez votre expérience avec Gentils Services..."></textarea>
+        <button id="btnReview" class="btn btn-outline-dark" type="button" style="margin-top:10px;">Publier mon avis</button>
+        <div id="reviewAlert" class="alert"></div>
+      </div>
+      <p id="reviewLoginHint" style="font-size:0.8rem; color:var(--muted);">Connectez-vous avec votre code client pour laisser un avis.</p>
+    </div>
   </div>
+
+  <div id="toast" class="toast"></div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script>
@@ -645,10 +733,14 @@
       fetchClientSession(code, false);
     });
 
-    btnRefresh.addEventListener("click", () => {
-      if (state.session && state.session.client) {
-        fetchClientSession(state.session.client.codeClient, false);
-      }
+    btnRefresh.addEventListener("click", async () => {
+      if (!state.session || !state.session.client) return;
+      btnRefresh.disabled = true;
+      btnRefresh.textContent = "Actualisation...";
+      const ok = await fetchClientSession(state.session.client.codeClient, true);
+      btnRefresh.disabled = false;
+      btnRefresh.textContent = "Actualiser";
+      showToast(ok ? "Données actualisées" : "Actualisation impossible. Vérifiez votre connexion.");
     });
 
     btnLogout.addEventListener("click", () => {
@@ -660,6 +752,7 @@
       loginCard.classList.remove("hidden");
       hideAlert(paymentAlert);
       hideAlert(forfaitAlert);
+      updateReviewForm();
     });
 
     optMensuel.addEventListener("click", () => selectFormula("Mensuel"));
@@ -710,24 +803,26 @@
       hideAlert(loginAlert);
 
       try {
-        const url = `${APP_CONFIG.API_URL}?action=login&code=${encodeURIComponent(code)}&token=${encodeURIComponent(APP_CONFIG.API_TOKEN)}`;
-        const res = await fetch(url);
+        const url = `${APP_CONFIG.API_URL}?action=login&code=${encodeURIComponent(code)}&token=${encodeURIComponent(APP_CONFIG.API_TOKEN)}&_=${Date.now()}`;
+        const res = await fetch(url, { cache: "no-store" });
         const data = await res.json();
 
         if (!data.success) {
           if (!silentOnError) {
             showAlert(loginAlert, data.error || "Code client introuvable.", "error");
           }
-          return;
+          return false;
         }
 
         state.session = data;
         localStorage.setItem("gs_client_code", data.client.codeClient);
         renderDashboard(data);
+        return true;
       } catch (err) {
         if (!silentOnError) {
           showAlert(loginAlert, "Erreur de connexion au serveur : " + err.message, "error");
         }
+        return false;
       } finally {
         btnLogin.disabled = false;
         btnLogin.textContent = "Accéder à mon espace";
@@ -788,6 +883,7 @@
         document.getElementById("forfaitPeriod").textContent = getForfaitPeriodText();
       }
 
+      updateReviewForm();
       startCountdown(client.dateExpirationIso);
       renderHistory(payments || []);
     }
@@ -913,6 +1009,93 @@
         `;
       }).join("");
     }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 2500);
+    }
+
+    // Avis des clients : chargés depuis le serveur et partagés entre tous les clients
+    async function fetchReviews() {
+      try {
+        const url = `${APP_CONFIG.API_URL}?action=reviews&token=${encodeURIComponent(APP_CONFIG.API_TOKEN)}&_=${Date.now()}`;
+        const res = await fetch(url, { cache: "no-store" });
+        const data = await res.json();
+        if (data.success) state.reviews = data.reviews || [];
+      } catch (err) {
+        // on garde la liste actuelle
+      }
+      renderTestimonials();
+    }
+
+    function renderTestimonials() {
+      const el = document.getElementById("testimonialList");
+      const list = state.reviews || [];
+      if (!list.length) {
+        el.innerHTML = `<p style="color:var(--muted); font-size:0.85rem;">Soyez le premier à partager votre expérience avec Gentils Services.</p>`;
+        return;
+      }
+      el.innerHTML = list.map((t) => `
+        <div class="testimonial-item">
+          <div class="testimonial-text">« ${escapeHtml(t.commentaire)} »</div>
+          <div class="testimonial-author">${escapeHtml(t.nom)}${t.application ? " — " + escapeHtml(t.application) : ""}</div>
+        </div>
+      `).join("");
+    }
+
+    function updateReviewForm() {
+      const logged = !!(state.session && state.session.client);
+      document.getElementById("reviewFormBox").classList.toggle("hidden", !logged);
+      document.getElementById("reviewLoginHint").classList.toggle("hidden", logged);
+    }
+
+    document.getElementById("btnReview").addEventListener("click", async () => {
+      if (!state.session || !state.session.client) return;
+      const input = document.getElementById("reviewInput");
+      const alertEl = document.getElementById("reviewAlert");
+      const btn = document.getElementById("btnReview");
+      const text = input.value.trim();
+
+      if (text.length < 10) {
+        showAlert(alertEl, "Votre avis est trop court (10 caractères minimum).", "error");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Publication...";
+      hideAlert(alertEl);
+
+      try {
+        const response = await fetch(APP_CONFIG.API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            token: APP_CONFIG.API_TOKEN,
+            action: "submit_review",
+            codeClient: state.session.client.codeClient,
+            commentaire: text
+          })
+        });
+        const result = await response.json();
+        if (!result.success) throw new Error(result.error || "Impossible de publier votre avis.");
+
+        input.value = "";
+        showToast("Merci ! Votre avis sera publié après validation.");
+        await fetchReviews();
+      } catch (err) {
+        showAlert(alertEl, err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Publier mon avis";
+      }
+    });
+
+    fetchReviews();
+    updateReviewForm();
 
     function getForfaitPeriodText() {
       const now = new Date();
