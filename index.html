@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -495,6 +496,76 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    .order-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      background: #f8fafc;
+    }
+
+    .order-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .order-code {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .order-desc {
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin: 8px 0;
+    }
+
+    .order-amounts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .order-amounts span {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .order-amounts b {
+      font-size: 0.86rem;
+    }
+
+    .order-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .order-actions .btn {
+      flex: 1 1 140px;
+    }
+
+    .is-picked {
+      background: #e0f2fe;
+    }
+
+    .order-methods {
+      margin-top: 10px;
+    }
+
+    .order-methods-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
     .hidden {
       display: none !important;
     }
@@ -518,11 +589,11 @@
     <div id="loginCard" class="card">
       <div class="card-title">Connexion avec votre Code Client</div>
       <form id="loginForm">
-        <label for="codeClientInput">Code Client personnel</label>
+        <label for="codeClientInput">Code client ou N° de commande</label>
         <input
           type="text"
           id="codeClientInput"
-          placeholder="Ex. : GS-YAO-2026"
+          placeholder="Ex. : GS-YAO-2026 ou CMD-2026-001"
           autocomplete="off"
           required
         />
@@ -534,7 +605,7 @@
     <!-- Espace Client Connecté -->
     <div id="dashboardSection" class="hidden">
       <!-- Infos & Compteur -->
-      <div class="card">
+      <div id="subCard" class="card">
         <div class="client-meta">
           <div class="meta-box">
             <div class="meta-label">Client</div>
@@ -580,7 +651,7 @@
       </div>
 
       <!-- Choix de la formule & Paiement -->
-      <div class="card">
+      <div id="payCard" class="card">
         <div id="formulaSectionTitle" class="card-title">Formule d'abonnement &amp; règlement</div>
 
         <div id="formulaSelector" class="formula-selector">
@@ -619,6 +690,14 @@
           <button id="btnForfaitWave" class="btn btn-wave" type="button">Wave</button>
         </div>
         <div id="forfaitAlert" class="alert"></div>
+      </div>
+
+      <!-- Mes commandes (impressions et services ponctuels) -->
+      <div id="ordersCard" class="card hidden">
+        <div class="card-title">Mes commandes</div>
+        <p id="ordersWho" style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;"></p>
+        <div id="ordersList" class="history-list"></div>
+        <div id="ordersAlert" class="alert"></div>
       </div>
 
       <!-- Historique des paiements -->
@@ -831,6 +910,12 @@
 
     function renderDashboard(data) {
       const { client, payments } = data;
+      const isOrderMode = data.mode === "commande";
+      document.getElementById("subCard").classList.toggle("hidden", isOrderMode);
+      document.getElementById("payCard").classList.toggle("hidden", isOrderMode);
+      state.orders = data.orders || [];
+      state.pick = null;
+      renderOrders();
 
       loginCard.classList.add("hidden");
       dashboardSection.classList.remove("hidden");
@@ -875,7 +960,7 @@
       }
 
       const forfait = Number(client.montantForfait || 0);
-      document.getElementById("forfaitCard").classList.toggle("hidden", !(forfait > 0));
+      document.getElementById("forfaitCard").classList.toggle("hidden", !(forfait > 0) || isOrderMode);
       if (forfait > 0) {
         document.getElementById("forfaitDesc").textContent =
           client.descriptionForfait || "Gestion de vos réseaux sociaux, de votre application et de votre publicité.";
@@ -1008,6 +1093,127 @@
           </div>
         `;
       }).join("");
+    }
+
+    function renderOrders() {
+      const card = document.getElementById("ordersCard");
+      const list = document.getElementById("ordersList");
+      const orders = state.orders || [];
+      const isOrderMode = !!(state.session && state.session.mode === "commande");
+
+      card.classList.toggle("hidden", !orders.length);
+      document.getElementById("ordersWho").textContent =
+        isOrderMode && state.session.client ? "Client : " + state.session.client.nomClient : "";
+
+      list.innerHTML = orders.map((o) => {
+        const soldee = o.reste <= 0;
+        const code = escapeAttr(o.codeCommande);
+        let actions = "";
+
+        if (!soldee) {
+          const picked = state.pick && state.pick.code === o.codeCommande ? state.pick.type : "";
+          const soldeLabel = o.paye > 0 ? "Payer le solde" : "Payer la totalité";
+          const avBtn = o.avanceDue > 0
+            ? `<button type="button" class="btn btn-outline-dark btn-small ${picked === "avance" ? "is-picked" : ""}" data-pick="avance" data-code="${code}">Payer l'avance</button>`
+            : "";
+          const soBtn = `<button type="button" class="btn btn-outline-dark btn-small ${picked === "solde" ? "is-picked" : ""}" data-pick="solde" data-code="${code}">${soldeLabel}</button>`;
+
+          let methods = "";
+          if (picked) {
+            const amount = picked === "avance" ? o.avanceDue : o.reste;
+            methods = `
+              <div class="order-methods">
+                <div class="order-methods-label">Régler ${formatFcfa(amount)} avec :</div>
+                <div class="payment-buttons">
+                  <button type="button" class="btn btn-om" data-method="OM Business" data-code="${code}" data-type="${picked}">OM Business</button>
+                  <button type="button" class="btn btn-wave" data-method="Wave" data-code="${code}" data-type="${picked}">Wave</button>
+                </div>
+              </div>`;
+          }
+          actions = `<div class="order-actions">${avBtn}${soBtn}</div>${methods}`;
+        }
+
+        const badgeClass = soldee || o.statut === "Livrée" ? "badge-valide" : "badge-attente";
+        return `
+          <div class="order-item">
+            <div class="order-top">
+              <span class="order-code">${escapeHtml(o.codeCommande)}</span>
+              <span class="badge ${badgeClass}">${soldee ? "Soldée" : escapeHtml(o.statut)}</span>
+            </div>
+            <div class="order-desc">${escapeHtml(o.description)}</div>
+            <div class="order-amounts">
+              <div><span>Total</span><b>${formatFcfa(o.total)}</b></div>
+              <div><span>Payé</span><b>${formatFcfa(o.paye)}</b></div>
+              <div><span>Reste</span><b>${formatFcfa(o.reste)}</b></div>
+            </div>
+            ${actions}
+          </div>`;
+      }).join("");
+    }
+
+    document.getElementById("ordersList").addEventListener("click", (e) => {
+      const pick = e.target.closest("[data-pick]");
+      if (pick) {
+        const code = pick.getAttribute("data-code");
+        const type = pick.getAttribute("data-pick");
+        const same = state.pick && state.pick.code === code && state.pick.type === type;
+        state.pick = same ? null : { code: code, type: type };
+        renderOrders();
+        return;
+      }
+      const m = e.target.closest("[data-method]");
+      if (m) {
+        handleOrderPayment(m.getAttribute("data-method"), m.getAttribute("data-code"), m.getAttribute("data-type"));
+      }
+    });
+
+    async function handleOrderPayment(methode, code, type) {
+      if (!state.session || !state.session.client) return;
+      const order = (state.orders || []).find((x) => x.codeCommande === code);
+      if (!order) return;
+
+      const alertEl = document.getElementById("ordersAlert");
+      const amount = type === "avance" ? order.avanceDue : order.reste;
+      if (!amount || amount <= 0) {
+        showAlert(alertEl, "Montant invalide pour cette commande.", "error");
+        return;
+      }
+
+      const baseUrl = methode === "Wave" ? APP_CONFIG.WAVE_BASE_URL : APP_CONFIG.OM_BASE_URL;
+      const btns = document.querySelectorAll("#ordersList button");
+      btns.forEach((b) => (b.disabled = true));
+      hideAlert(alertEl);
+
+      try {
+        const response = await fetch(APP_CONFIG.API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            token: APP_CONFIG.API_TOKEN,
+            action: "create_payment",
+            codeClient: state.session.client.codeClient,
+            formule: "Commande",
+            codeCommande: code,
+            typePaiement: type,
+            methode: methode
+          })
+        });
+        const result = await response.json();
+        if (!result.success) {
+          throw new Error(result.error || "Impossible d'enregistrer la demande de paiement.");
+        }
+
+        showAlert(
+          alertEl,
+          `Demande ${result.idPaiement} (${formatFcfa(result.montant)}) enregistrée en attente. Ouverture de ${methode}...`,
+          "info"
+        );
+        window.location.href = buildPaymentUrl(baseUrl, result.montant || amount);
+      } catch (err) {
+        showAlert(alertEl, "Erreur : " + err.message, "error");
+      } finally {
+        btns.forEach((b) => (b.disabled = false));
+      }
     }
 
     let toastTimer = null;
