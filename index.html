@@ -16,7 +16,8 @@
       --primary: #0f4c81;
       --primary-dark: #093256;
       --accent: #00a8cc;
-      --jeko: #0284c7;
+      --om: #ff6600;
+      --wave: #0284c7;
       --bg: #f3f6fa;
       --card: #ffffff;
       --text: #1e293b;
@@ -170,8 +171,13 @@
       border: 1px solid rgba(255, 255, 255, 0.35);
     }
 
-    .btn-jeko {
-      background: var(--jeko);
+    .btn-om {
+      background: var(--om);
+      color: #fff;
+    }
+
+    .btn-wave {
+      background: var(--wave);
       color: #fff;
     }
 
@@ -342,7 +348,7 @@
 
     .payment-buttons {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
 
@@ -659,8 +665,11 @@
         </div>
 
         <div class="payment-buttons">
-          <button id="btnPayJeko" class="btn btn-jeko" type="button">
-            Renouveler votre abonnement
+          <button id="btnPayOM" class="btn btn-om" type="button">
+            Payer via OM Business
+          </button>
+          <button id="btnPayWave" class="btn btn-wave" type="button">
+            Payer via Wave
           </button>
         </div>
 
@@ -676,7 +685,8 @@
         <p id="forfaitDesc" style="font-size:0.82rem; color:var(--muted); margin-bottom:6px;"></p>
         <p id="forfaitPeriod" style="font-size:0.76rem; color:var(--warning); font-weight:600; margin-bottom:12px;"></p>
         <div class="payment-buttons">
-          <button id="btnForfaitJeko" class="btn btn-jeko" type="button">Payer le forfait</button>
+          <button id="btnForfaitOM" class="btn btn-om" type="button">OM Business</button>
+          <button id="btnForfaitWave" class="btn btn-wave" type="button">Wave</button>
         </div>
         <div id="forfaitAlert" class="alert"></div>
       </div>
@@ -757,7 +767,8 @@
     const APP_CONFIG = {
       API_URL: "https://script.google.com/macros/s/AKfycbxc5UVeG3bW-5jqW5pxdHi8WmwxkJ42IXkSYU7rHhsS4ag6OqPoaOQkYKJhVlSCuRS7/exec",
       API_TOKEN: "GS_SECRET_TOKEN_2026",
-      JEKO_PAYMENT_URL: "https://pay.jeko.africa/pl/8e45a01b-1352-4f9f-b811-7dec15b130b5"
+      OM_BASE_URL: "https://multi.app.orange-money.com/app/v1/kapptivate/qrcode/odyssee/?id=codgen72-98a11349f3c14df3b669786458cbe8ed&v=",
+      WAVE_BASE_URL: "https://pay.wave.com/m/M_dQNxOa48-kSX/c/ci/"
     };
 
     let state = {
@@ -780,9 +791,8 @@
     const formulaSectionTitle = document.getElementById("formulaSectionTitle");
     const optMensuel = document.getElementById("optMensuel");
     const optAnnuel = document.getElementById("optAnnuel");
-    const btnPayJeko = document.getElementById("btnPayJeko");
-    const btnForfaitJeko = document.getElementById("btnForfaitJeko");
-    const forfaitAlert = document.getElementById("forfaitAlert");
+    const btnPayOM = document.getElementById("btnPayOM");
+    const btnPayWave = document.getElementById("btnPayWave");
     const btnRefresh = document.getElementById("btnRefresh");
     const btnLogout = document.getElementById("btnLogout");
 
@@ -826,8 +836,14 @@
     optMensuel.addEventListener("click", () => selectFormula("Mensuel"));
     optAnnuel.addEventListener("click", () => selectFormula("Annuel"));
 
-    btnPayJeko.addEventListener("click", () => handlePaymentClick("Jeko", APP_CONFIG.JEKO_PAYMENT_URL, "abonnement"));
-    btnForfaitJeko.addEventListener("click", () => handlePaymentClick("Jeko", APP_CONFIG.JEKO_PAYMENT_URL, "forfait"));
+    const btnForfaitOM = document.getElementById("btnForfaitOM");
+    const btnForfaitWave = document.getElementById("btnForfaitWave");
+    const forfaitAlert = document.getElementById("forfaitAlert");
+
+    btnPayOM.addEventListener("click", () => handlePaymentClick("OM Business", APP_CONFIG.OM_BASE_URL, "abonnement"));
+    btnPayWave.addEventListener("click", () => handlePaymentClick("Wave", APP_CONFIG.WAVE_BASE_URL, "abonnement"));
+    btnForfaitOM.addEventListener("click", () => handlePaymentClick("OM Business", APP_CONFIG.OM_BASE_URL, "forfait"));
+    btnForfaitWave.addEventListener("click", () => handlePaymentClick("Wave", APP_CONFIG.WAVE_BASE_URL, "forfait"));
 
     function selectFormula(formula) {
       state.selectedFormula = formula;
@@ -846,15 +862,17 @@
     }
 
     function buildPaymentUrl(baseUrl, amount) {
-      const cleanAmount = encodeURIComponent(Number(amount || 0));
-      if (baseUrl.endsWith("=")) return `${baseUrl}${cleanAmount}`;
-      const sep = baseUrl.includes("?") ? "&" : "?";
-      return `${baseUrl}${sep}amount=${cleanAmount}`;
+      // Si le lien se termine par "=" (ex. "...&v="), le montant est ajouté directement
+      if (baseUrl.endsWith("=")) return `${baseUrl}${encodeURIComponent(amount)}`;
+      const cleanBase = baseUrl.endsWith("&") || baseUrl.endsWith("?")
+        ? baseUrl
+        : `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}`;
+      return `${cleanBase}amount=${encodeURIComponent(amount)}`;
     }
 
     function updatePaymentButtonsLabel() {
-      btnPayJeko.textContent = "Renouveler votre abonnement";
-      btnForfaitJeko.textContent = "Payer le forfait";
+      btnPayOM.textContent = "OM Business";
+      btnPayWave.textContent = "Wave";
     }
 
     async function fetchClientSession(code, silentOnError) {
@@ -1004,7 +1022,7 @@
       }
 
       const paymentUrl = buildPaymentUrl(baseUrl, amount);
-      const allBtns = [btnPayJeko, btnForfaitJeko];
+      const allBtns = [btnPayOM, btnPayWave, btnForfaitOM, btnForfaitWave];
       allBtns.forEach((b) => (b.disabled = true));
       hideAlert(alertEl);
 
@@ -1028,10 +1046,11 @@
 
         showAlert(
           alertEl,
-          `Demande ${result.idPaiement} (${formule} — ${formatFcfa(amount)}) enregistrée en attente. Montant à saisir : ${formatFcfa(amount)}. Ouverture de ${methode}...`,
+          `Demande ${result.idPaiement} (${formule} — ${formatFcfa(amount)}) enregistrée en attente. Ouverture de ${methode}...`,
           "info"
         );
 
+        // Redirection directe : le lien ouvre l'application Wave / Orange Money si elle est installée
         window.location.href = paymentUrl;
       } catch (err) {
         showAlert(alertEl, "Erreur : " + err.message, "error");
@@ -1092,7 +1111,7 @@
 
         if (!soldee) {
           const picked = state.pick && state.pick.code === o.codeCommande ? state.pick.type : "";
-          const soldeLabel = "Payer la totalité";
+          const soldeLabel = o.paye > 0 ? "Payer le solde" : "Payer la totalité";
           const avBtn = o.avanceDue > 0
             ? `<button type="button" class="btn btn-outline-dark btn-small ${picked === "avance" ? "is-picked" : ""}" data-pick="avance" data-code="${code}">Payer l'avance</button>`
             : "";
@@ -1101,12 +1120,12 @@
           let methods = "";
           if (picked) {
             const amount = picked === "avance" ? o.avanceDue : o.reste;
-            const actionLabel = picked === "avance" ? "Payer l'avance" : "Payer la totalité";
             methods = `
               <div class="order-methods">
-                <div class="order-methods-label">Régler ${formatFcfa(amount)} :</div>
+                <div class="order-methods-label">Régler ${formatFcfa(amount)} avec :</div>
                 <div class="payment-buttons">
-                  <button type="button" class="btn btn-jeko" data-method="Jeko" data-code="${code}" data-type="${picked}">${actionLabel}</button>
+                  <button type="button" class="btn btn-om" data-method="OM Business" data-code="${code}" data-type="${picked}">OM Business</button>
+                  <button type="button" class="btn btn-wave" data-method="Wave" data-code="${code}" data-type="${picked}">Wave</button>
                 </div>
               </div>`;
           }
@@ -1159,6 +1178,7 @@
         return;
       }
 
+      const baseUrl = methode === "Wave" ? APP_CONFIG.WAVE_BASE_URL : APP_CONFIG.OM_BASE_URL;
       const btns = document.querySelectorAll("#ordersList button");
       btns.forEach((b) => (b.disabled = true));
       hideAlert(alertEl);
@@ -1182,13 +1202,12 @@
           throw new Error(result.error || "Impossible d'enregistrer la demande de paiement.");
         }
 
-        const finalAmount = result.montant || amount;
         showAlert(
           alertEl,
-          `Demande ${result.idPaiement} (${formatFcfa(finalAmount)}) enregistrée en attente. Montant à saisir : ${formatFcfa(finalAmount)}. Ouverture de ${methode}...`,
+          `Demande ${result.idPaiement} (${formatFcfa(result.montant)}) enregistrée en attente. Ouverture de ${methode}...`,
           "info"
         );
-        window.location.href = buildPaymentUrl(APP_CONFIG.JEKO_PAYMENT_URL, finalAmount);
+        window.location.href = buildPaymentUrl(baseUrl, result.montant || amount);
       } catch (err) {
         showAlert(alertEl, "Erreur : " + err.message, "error");
       } finally {
@@ -1354,7 +1373,7 @@
       if (btn) downloadReceipt(btn.getAttribute("data-receipt"));
     });
 
-    // Au retour du paiement, l'historique se met à jour automatiquement
+    // Au retour de Wave / Orange Money, l'historique se met à jour automatiquement
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && state.session && state.session.client) {
         fetchClientSession(state.session.client.codeClient, true);
@@ -1398,4 +1417,4 @@
     }
   </script>
 </body>
-</html>
+  </html>
